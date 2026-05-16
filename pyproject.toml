@@ -35,7 +35,7 @@ dependencies = [
     "django-storages>=1.14.0",
     "boto3>=1.28.0",
     "gunicorn>=21.0.0",
-    "openai>=1.0.0",
+    "openai>=2.37.0",
     "anthropic>=0.25.0",
 ]
 

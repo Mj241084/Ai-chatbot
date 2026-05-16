@@ -122,7 +122,6 @@ LOGOUT_REDIRECT_URL = 'accounts:login'
 # OpenAI Configuration
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
 OPENAI_BASE_URL = os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1')
-
 # Claude (Anthropic)Configuration
 CLAUDE_API_KEY = os.getenv('CLAUDE_API_KEY')
 

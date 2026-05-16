@@ -123,7 +123,7 @@ LOGOUT_REDIRECT_URL = 'accounts:login'
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
 OPENAI_BASE_URL = os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1')
 
-# Claude (Anthropic) Configuration
+# Claude (Anthropic)Configuration
 CLAUDE_API_KEY = os.getenv('CLAUDE_API_KEY')
 
 # آیا عکس‌ها به صورت Base64 به API ارسال شوند؟ (پیش‌فرض True)

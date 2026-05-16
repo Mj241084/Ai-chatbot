@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}ورود / ثبت‌نام{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block extra_head %}
+<style>
+    /* همان استایل‌های قبلی فایل login.html */
+    .auth-shell { display: grid; place-items: center; min-height: 100vh; background: var(--bg-main); padding: 24px; position: relative; }
+    .floating-theme-btn { position: absolute; top: 24px; left: 24px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--text-secondary); cursor: pointer; transition: background var(--transition); }
+    .floating-theme-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .auth-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 32px; text-align: center; }
+    .auth-header { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .auth-logo { width: 48px; height: 48px; background: var(--primary-color); color: white; border-radius: 12px; display: grid; place-items: center; }
+    .auth-logo svg { width: 28px; height: 28px; fill: currentColor; }
+    .auth-header h1 { font-size: 1.75rem; font-weight: 600; color: var(--text-primary); margin: 0; }
+    .auth-header p { color: var(--text-secondary); font-size: 1rem; margin: 0; }
+    .auth-form { display: flex; flex-direction: column; gap: 20px; text-align: right; }
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-group label { font-size: 0.95rem; font-weight: 500; color: var(--text-primary); }
+    .form-group input { width: 100%; padding: 14px; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-size: 1rem; transition: border-color var(--transition); text-align: left;}
+    .form-group input:focus { border-color: var(--primary-color); background: var(--bg-main); }
+    .error { color: var(--danger-color); font-size: 0.85rem; }
+    .btn-block { width: 100%; padding: 14px; font-size: 1.05rem; display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-shell">
+    <button type="button" class="floating-theme-btn" data-theme-toggle aria-label="تغییر حالت نمایش">
+        <svg viewBox="0 0 24 24" style="width: 22px; height: 22px; fill: currentColor;"><use href="{% static 'svg/spirit.svg' %}#settings"></use></svg>
+    </button>
+    <section class="auth-card">
+        <div class="auth-header">
+            <div class="auth-logo"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#bot"></use></svg></div>
+            <h1>خوش آمدید</h1>
+            <p>برای ورود یا ثبت‌نام شماره موبایل خود را وارد کنید</p>
+        </div>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label>{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<small class="error">{{ field.errors|striptags }}</small>{% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary btn-block">دریافت کد تایید</button>
+        </form>
+    </section>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const nextTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', nextTheme);
+            localStorage.setItem('chat-theme', nextTheme);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load static chat_extras %}
+{% block title %}دستیار هوشمند{% endblock %}
+{% block body_class %}chat-page{% endblock %}
+{% block content %}
+<div class="chat-shell" data-current-conversation="{% if current_conversation %}{{ current_conversation.id }}{% endif %}">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <label class="search-box">
+                <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#search"></use></svg></span>
+                <input type="text" id="conversation-search" placeholder="جستجو در گفتگوها...">
+            </label>
+        </div>
+
+        <div class="conversation-list" id="conversation-list">
+            {% for convo in conversations %}
+                <button class="conversation-item {% if current_conversation and current_conversation.id == convo.id %}active{% endif %}" data-id="{{ convo.id }}" data-model-id="{{ convo.model.id }}" type="button">
+                    <span class="conversation-title">{{ convo.title }}</span>
+                </button>
+            {% empty %}
+                <div class="empty-sidebar">تاریخچه گفتگویی وجود ندارد.</div>
+            {% endfor %}
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="upgrade-plan-btn" type="button">
+                <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#crown"></use></svg></span>
+                <span>ارتقا به نسخه پرو</span>
+            </button>
+
+            <div class="sidebar-user-actions">
+                <div class="sidebar-user-meta">
+                    <div class="avatar-chip">{{ request.user.first_name|default:request.user.username|slice:':1' }}</div>
+                    <strong>{{ request.user.first_name|default:request.user.username }}</strong>
+                </div>
+
+                <div class="sidebar-controls">
+                    <button type="button" class="icon-btn theme-toggle-btn" id="theme-toggle" aria-label="تغییر حالت نمایش">
+                        <span class="icon icon-moon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#moon"></use></svg></span>
+                        <span class="icon icon-sun"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#sun"></use></svg></span>
+                    </button>
+                    <form method="post" action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+                        <button class="icon-btn" type="submit" aria-label="خروج">
+                            <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#shutdown"></use></svg></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Main Chat Area -->
+    <main class="chat-main" id="chat-main">
+        <!-- Drag & Drop Overlay -->
+        <div class="drag-overlay" id="drag-overlay">
+            <svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#plus"></use></svg>
+            <h3>رها کنید تا فایل اضافه شود</h3>
+        </div>
+
+        <!-- Header -->
+        <header class="chat-header">
+            <div class="chat-header-left">
+                <button type="button" class="icon-btn menu-toggle" id="sidebar-open-btn">
+                    <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#menu"></use></svg></span>
+                </button>
+                <div class="chat-title-row">
+                    <select id="model-select" class="select-input" aria-label="انتخاب مدل">
+                        {% for model in models %}
+                            <option value="{{ model.id }}" {% if current_conversation and current_conversation.model.id == model.id %}selected{% endif %}>{{ model.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="chat-header-right relative-container">
+                <button type="button" class="icon-btn" id="new-chat-btn" title="گفتگوی جدید">
+                    <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#new"></use></svg></span>
+                </button>
+                {% if current_conversation %}
+                <button type="button" class="icon-btn rotate-90" id="more-options-btn" title="گزینه‌های بیشتر">
+                    <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#more"></use></svg></span>
+                </button>
+
+                <!-- More Options Menu -->
+                <div class="more-menu-overlay hidden" id="more-menu-overlay"></div>
+                <div class="more-menu hidden" id="more-menu">
+                    <div class="more-menu-drag-handle"></div>
+                    <button type="button" class="more-menu-item" id="rename-conversation-btn">
+                        <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#edit"></use></svg></span>
+                        تغییر نام
+                    </button>
+                    <button type="button" class="more-menu-item" id="report-issue-btn">
+                        <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#flag"></use></svg></span>
+                        گزارش مشکل
+                    </button>
+                    <div class="more-menu-divider"></div>
+                    <button type="button" class="more-menu-item danger" id="delete-conversation-btn">
+                        <span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#trash"></use></svg></span>
+                        حذف گفتگو
+                    </button>
+                </div>
+                {% endif %}
+                <span id="chat-title" class="hidden">{% if current_conversation %}{{ current_conversation.title }}{% else %}گفتگوی جدید{% endif %}</span>
+            </div>
+        </header>
+
+        <!-- Messages Area -->
+        <section class="messages" id="messages">
+            {% if current_conversation %}
+                {% for message in current_conversation.messages.all %}
+                    <article class="message-row {{ message.role }}" data-message-id="{{ message.id }}">
+                        <div class="message-inner">
+                            <div class="message-content-wrapper">
+                                <div class="message-author">
+                                    <div class="message-avatar">
+                                        <svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#{% if message.role == 'user' %}customer{% else %}bot{% endif %}"></use></svg>
+                                    </div>
+                                    {% if message.role == 'user' %}شما{% else %}دستیار هوشمند{% endif %}
+                                    {% if message.edited_at %}<span class="edited-badge">ویرایش شده</span>{% endif %}
+                                </div>
+
+                                <!-- نمایش فایل‌های ضمیمه در تاریخچه -->
+                                {% if message.attachments.all %}
+                                <div class="msg-attachments">
+                                    {% for att in message.attachments.all %}
+                                        {% if att.file_type == 'image' %}
+                                            <img src="{{ att.file.url }}" class="msg-att-img" alt="{{ att.file_name }}" onclick="window.openLightbox('{{ att.file.url }}')">
+                                        {% else %}
+                                            <div class="msg-att-file">
+                                                <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:var(--text-secondary);"><use href="{% static 'svg/spirit.svg' %}#attach"></use></svg>
+                                                <span style="direction: ltr; overflow: hidden; text-overflow: ellipsis; max-width: 150px; white-space: nowrap;">{{ att.file_name }}</span>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+
+                                <div class="message-content markdown-body">{{ message|render_message_html }}</div>
+                                <div class="message-actions">
+                                    {% if message.role == 'user' %}
+                                        <button type="button" class="action-btn edit-message-btn"><span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#edit"></use></svg></span></button>
+                                    {% else %}
+                                        <button type="button" class="action-btn copy-message-btn" title="کپی پیام"><span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#copy"></use></svg></span></button>
+                                    {% endif %}
+                                    <button type="button" class="action-btn danger delete-message-btn"><span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#trash"></use></svg></span></button>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <div class="empty-chat" id="empty-chat-state">
+                    <div class="hero-icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#bot"></use></svg></div>
+                    <h3>ایده‌های جدید خلق کنید ✨</h3>
+                    <p>هر چیزی که در ذهن دارید را به کد، متن یا راه‌حل تبدیل کنید.</p>
+                    <div class="suggestions-grid">
+                        <button type="button" class="suggestion-chip">توسعه یک مینی گیم بقا در جنگل</button>
+                        <button type="button" class="suggestion-chip">نوشتن کد پایتون برای استخراج داده از سایت</button>
+                        <button type="button" class="suggestion-chip">ایده‌هایی برای طراحی دکوراسیون مینیمال</button>
+                    </div>
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Composer -->
+        <footer class="composer-wrap">
+            <div class="composer-inner">
+                <div class="tools-menu hidden" id="tools-menu">
+                    <label class="tool-switch-item" id="tool-reasoning-wrapper">
+                        <div class="tool-info"><span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#brain"></use></svg></span><span>تفکر عمیق</span></div>
+                        <input type="checkbox" id="tool-reasoning-toggle" class="custom-toggle">
+                    </label>
+                    <label class="tool-switch-item" id="tool-search-wrapper">
+                        <div class="tool-info"><span class="icon"><svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#globe"></use></svg></span><span>جستجو در وب</span></div>
+                        <input type="checkbox" id="tool-search-toggle" class="custom-toggle">
+                    </label>
+                </div>
+
+                <form id="message-form" class="composer-panel">
+                    {% csrf_token %}
+
+                    <!-- بخش پیش‌نمایش فایل‌ها (بالای اینپوت) -->
+                    <div class="composer-attachments" id="composer-attachments"></div>
+
+                    <!-- ردیف اصلی اینپوت -->
+                    <div class="composer-input-row">
+                        <div class="send-btn-wrapper">
+                            <button type="submit" class="composer-send-btn" id="send-btn" disabled>
+                                <svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#up"></use></svg>
+                            </button>
+                        </div>
+
+                        <textarea id="message-input" rows="1" placeholder="اینجا بپرسید. عکس و فایل هم کار می‌کند..."></textarea>
+
+                        <div class="composer-left-actions">
+                            <button type="button" class="composer-attach-btn" id="tools-btn" title="ابزارها">
+                                <svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#tools"></use></svg>
+                            </button>
+                            <button type="button" class="composer-attach-btn" id="attach-btn" title="پیوست فایل">
+                                <svg viewBox="0 0 24 24"><use href="{% static 'svg/spirit.svg' %}#attach"></use></svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+                <div class="composer-hint">هوش مصنوعی ممکن است اشتباه کند. مدل فعال: <span id="composer-model-pill">{% if current_conversation %}{{ current_conversation.model.name }}{% elif models %}{{ models.0.name }}{% endif %}</span></div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- مخفی‌سازی ورودی‌های آپلود -->
+    <input type="file" id="desktop-file-input" accept="*/*" multiple class="hidden">
+
+    <!-- Bottom Sheet (موبایل) -->
+    <div class="bottom-sheet-overlay" id="attachment-sheet-overlay"></div>
+    <div class="bottom-sheet" id="attachment-sheet">
+        <div class="sheet-drag-handle"></div>
+        <label class="sheet-btn">
+            <input type="file" id="mobile-gallery-input" accept="image/*" multiple class="hidden">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><use href="{% static 'svg/spirit.svg' %}#gallery"></use></svg>
+            گالری تصاویر
+        </label>
+        <label class="sheet-btn">
+            <input type="file" id="mobile-camera-input" accept="image/*" capture="environment" class="hidden">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><use href="{% static 'svg/spirit.svg' %}#camera"></use></svg>
+            دوربین
+        </label>
+        <label class="sheet-btn">
+            <input type="file" id="mobile-file-input" accept="*/*" multiple class="hidden">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><use href="{% static 'svg/spirit.svg' %}#documents_folder"></use></svg>
+            فایل و سند
+        </label>
+    </div>
+
+    <!-- Lightbox Modal (برای نمایش بزرگ عکس‌ها) -->
+    <div class="lightbox" id="image-lightbox">
+    <div class="lightbox-close" id="lightbox-close"><svg viewBox="0 0 24 24" style="transform: rotate(45deg); transform-origin: center;"><use href="{% static 'svg/spirit.svg' %}#plus"></use></svg></div>        <img src="" id="lightbox-img" alt="پیش‌نمایش">
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.chatConfig = {
+        sendUrl: "{% url 'chat:send_message' %}",
+        uploadAttachmentUrl: "{% url 'chat:upload_attachment' %}",
+        deleteAttachmentUrlTemplate: "/chat/api/attachment/__ID__/delete/",
+        csrfToken: "{{ csrf_token }}",
+        renameUrlTemplate: "/chat/api/conversation/__ID__/rename/",
+        deleteConversationUrlTemplate: "/chat/api/conversation/__ID__/delete/",
+        changeModelUrlTemplate: "/chat/api/conversation/__ID__/model/",
+        loadMessagesUrlTemplate: "/chat/api/conversation/__ID__/messages/",
+        editMessageUrlTemplate: "/chat/api/message/__ID__/edit/",
+        deleteMessageUrlTemplate: "/chat/api/message/__ID__/delete/",
+        reportIssueUrl: "{% url 'chat:report_issue' %}",
+        spriteUrl: "{% static 'svg/spirit.svg' %}"
+    };
+    window.chatModelsConfig = {{ models_config_json|safe }};
+</script>
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

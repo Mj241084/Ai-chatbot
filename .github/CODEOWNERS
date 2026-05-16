@@ -1,0 +1,18 @@
+# Code Owners
+
+# GitHub usernames for code owners
+# @Mj241084
+
+# Root files
+*.md @Mj241084
+pyproject.toml @Mj241084
+requirements.txt @Mj241084
+
+# Accounts app
+/accounts/ @Mj241084
+
+# Chat app
+/chat/ @Mj241084
+
+# Config
+/config/ @Mj241084

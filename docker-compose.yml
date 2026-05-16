@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-chatbot_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  web:
+    build: .
+    command: bash -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY:-change-me}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - USE_ARVANCLOUD=${USE_ARVANCLOUD:-False}
+      - ARVAN_ACCESS_KEY_ID=${ARVAN_ACCESS_KEY_ID}
+      - ARVAN_SECRET_ACCESS_KEY=${ARVAN_SECRET_ACCESS_KEY}
+      - ARVAN_BUCKET_NAME=${ARVAN_BUCKET_NAME}
+      - ARVAN_ENDPOINT_URL=${ARVAN_ENDPOINT_URL:-https://s3.ir-thr-at1.arvanstorage.com}
+      - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@db:5432/${DB_NAME:-chatbot_db}
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

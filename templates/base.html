@@ -1,0 +1,125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <title>{% block title %}چت‌بات{% endblock %}</title>
+
+    <script>
+        (function() {
+            const storedTheme = localStorage.getItem('chat-theme');
+            const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+            const theme = storedTheme || (prefersLight ? 'light' : 'dark');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+
+{#    <link rel="preconnect" href="https://fonts.googleapis.com">#}
+{#    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>#}
+{#    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">#}
+    <link rel="preload" href="{% static 'fonts/Vazir.woff2' %}" as="font" type="font/woff2">
+	<style>
+	    @font-face {
+            font-family: 'Vazir';
+            src: url('{% static 'fonts/Vazir.woff2' %}') format('woff2');
+            font-display: swap;
+            font-style: normal;
+            font-weight: 100 900;
+        }
+        body{
+			font-family:'Vazir', -apple-system, BlinkMacSystemFont, sans-serif;
+		}
+	</style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="modal-shell hidden" id="app-modal" aria-hidden="true">
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <h3 id="modal-title">عنوان</h3>
+            <p id="modal-description" class="modal-description"></p>
+            <label class="modal-input-wrap hidden" id="modal-input-wrap">
+                <input type="text" id="modal-input" class="text-input" placeholder="مقدار را وارد کنید...">
+            </label>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-light" id="modal-cancel-btn">انصراف</button>
+                <button type="button" class="btn btn-primary" id="modal-confirm-btn">تأیید</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.uiConfig = {
+            spriteUrl: "{% static 'svg/spirit.svg' %}"
+        };
+        (function() {
+            const modal = document.getElementById('app-modal');
+            const titleEl = document.getElementById('modal-title');
+            const descriptionEl = document.getElementById('modal-description');
+            const inputWrap = document.getElementById('modal-input-wrap');
+            const inputEl = document.getElementById('modal-input');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            const toastStack = document.getElementById('toast-stack');
+            let resolver = null;
+
+            function closeModal(payload) {
+                modal.classList.add('hidden');
+                modal.setAttribute('aria-hidden', 'true');
+                if (resolver) { resolver(payload); resolver = null; }
+            }
+
+            window.appModal = {
+                open(options) {
+                    titleEl.textContent = options.title || 'تأیید';
+                    descriptionEl.textContent = options.description || '';
+                    confirmBtn.textContent = options.confirmText || 'تأیید';
+                    cancelBtn.textContent = options.cancelText || 'انصراف';
+                    confirmBtn.className = `btn ${options.confirmClass || 'btn-primary'}`;
+
+                    if (options.type === 'prompt') {
+                        inputWrap.classList.remove('hidden');
+                        inputEl.value = options.inputValue || '';
+                        inputEl.placeholder = options.placeholder || '';
+                    } else {
+                        inputWrap.classList.add('hidden');
+                        inputEl.value = '';
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.setAttribute('aria-hidden', 'false');
+                    setTimeout(() => { if (options.type === 'prompt') { inputEl.focus(); inputEl.select(); } else { confirmBtn.focus(); } }, 30);
+                    return new Promise((resolve) => { resolver = resolve; });
+                }
+            };
+
+            window.notify = function(message, type = 'info') {
+                if (!message) return;
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`;
+                toast.innerHTML = `<span>${message}</span>`;
+                toastStack.appendChild(toast);
+                setTimeout(() => toast.remove(), 3500);
+            };
+
+            confirmBtn.addEventListener('click', () => closeModal({ confirmed: true, value: inputEl.value.trim() }));
+            cancelBtn.addEventListener('click', () => closeModal({ confirmed: false, value: '' }));
+            modal.addEventListener('click', (e) => { if (e.target.matches('[data-close-modal]')) closeModal({ confirmed: false, value: '' }); });
+            document.addEventListener('keydown', (e) => {
+                if (!modal.classList.contains('hidden')) {
+                    if (e.key === 'Escape') closeModal({ confirmed: false, value: '' });
+                    if (e.key === 'Enter' && !inputWrap.classList.contains('hidden')) closeModal({ confirmed: true, value: inputEl.value.trim() });
+                }
+            });
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

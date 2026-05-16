@@ -1,5 +1,5 @@
 Django>=5.2,<5.3
-python-dotenv>=1.0.0
+python-dotenv>=1.2.2
 Markdown>=3.7
 bleach>=6.1.0
 django-storages>=1.14.0
